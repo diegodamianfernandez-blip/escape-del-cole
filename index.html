@@ -180,7 +180,7 @@ const SFX={
 function sfx(n){if(!AC||muted)return;try{SFX[n]();}catch(e){}}
 /* ============ MÚSICA (todo sintetizado, composiciones originales) ============
    Calle y patio: cumbia villera · Galería y aulas: k-pop · Pasillo: telenovela "versión evil"
-   Milena: cumbia a fondo · Nina: telenovela evil acelerada · Leonardo: tema de jefe */
+   Milena: tema de tribuna · Nina: telenovela evil acelerada · Leonardo: rock de dibujitos de los 90 */
 let NB=null;
 function noiseBuf(){if(!NB){const n=(AC.sampleRate*.4)|0;NB=AC.createBuffer(1,n,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;}return NB;}
 function noise(t,d,v,ft,fq){
@@ -197,6 +197,9 @@ function drum(k,t,acc){
   else if(k==='h')noise(t,.03,.03*a,'highpass',7500);                          // hi-hat
   else if(k==='g')noise(t,.05,.04*a,'highpass',4800);                          // güira
   else if(k==='t'){note(340,.12,'triangle',.08*a,t,-130);noise(t,.04,.04,'highpass',3000);} // timbal
+  else if(k==='b'){note(95,.28,'sine',.24*a,t,-55);noise(t,.05,.05,'lowpass',400);}   // bombo de murga
+  else if(k==='z')noise(t,.55,.045*a,'highpass',5200);                          // platillo
+  else if(k==='w'){noise(t,.9,.022,'bandpass',650);noise(t+.05,.8,.016,'bandpass',1100);} // murmullo de tribuna
 }
 const B4=(a,b,c,d)=>[].concat(a,b,c,d);
 const CUMBIA={spd:60/96/4,n:64,
@@ -221,8 +224,24 @@ const EVIL={spd:60/88/4,n:48,
     {type:'square',v:.026,d:3,notes:[].concat([38,0,0,0,45,0,0,0,45,0,0,0],[43,0,0,0,50,0,0,0,50,0,0,0],[45,0,0,0,52,0,0,0,49,0,0,0],[38,0,0,0,45,0,0,0,44,0,0,0])}
   ],
   dr:{k:'x...........',h:'....x...x...'}};
+// Hinchada: tema original estilo tribuna (bombos, redoblantes, trompetas y murmullo de la cancha)
+const HINCHADA={spd:60/132/4,n:64,
+  layers:[
+    {type:'sawtooth',v:.022,d:1.5,glide:1,notes:B4([74,0,74,76,78,0,78,0,81,0,78,0,76,0,74,0],[73,0,73,74,76,0,76,0,78,0,76,0,74,0,73,0],[71,0,71,73,74,0,74,0,79,0,78,0,76,0,74,0],[76,0,76,78,81,0,0,0,78,0,76,0,74,0,0,0])},
+    {type:'square',v:.012,d:1.4,tr:-12,notes:B4([74,0,74,76,78,0,78,0,81,0,78,0,76,0,74,0],[73,0,73,74,76,0,76,0,78,0,76,0,74,0,73,0],[71,0,71,73,74,0,74,0,79,0,78,0,76,0,74,0],[76,0,76,78,81,0,0,0,78,0,76,0,74,0,0,0])},
+    {type:'triangle',v:.09,d:1.3,notes:B4([38,0,0,0,0,0,38,0,45,0,0,0,0,0,38,0],[45,0,0,0,0,0,45,0,40,0,0,0,0,0,45,0],[43,0,0,0,0,0,43,0,50,0,0,0,0,0,43,0],[45,0,0,0,0,0,45,0,38,0,0,0,0,0,38,0])}
+  ],
+  dr:{b:'X..x..X.X..x..X.',s:'....x.x.....x.xx',z:'X'+'.'.repeat(31),w:'x'+'.'.repeat(15)}};
+// Ninja: tema original estilo intro de dibujitos de los 90 (rock con acordes de quinta)
+const NINJA={spd:60/150/4,n:64,
+  layers:[
+    {type:'square',v:.028,d:1.5,notes:B4([76,0,0,76,0,0,79,0,81,0,79,0,76,0,74,0],[72,0,0,72,0,0,76,0,79,0,76,0,72,0,71,0],[74,0,0,74,0,0,78,0,81,0,83,0,81,0,78,0],[79,0,81,0,83,0,0,0,88,0,0,0,0,0,0,0])},
+    {type:'sawtooth',v:.016,d:.8,notes:(()=>{const R=[40,36,38,40],o=[];for(let b=0;b<4;b++)for(let i=0;i<16;i++)o.push(i%2===0?[R[b]+12,R[b]+19]:0);return o;})()},
+    {type:'triangle',v:.09,d:.9,notes:(()=>{const R=[40,36,38,40],o=[];for(let b=0;b<4;b++)for(let i=0;i<16;i++)o.push(i%2===0?R[b]:0);return o;})()}
+  ],
+  dr:{k:'x.......x.x.....',s:'....X.......X...',h:'x.x.x.x.x.x.x.x.',z:'X'+'.'.repeat(63)}};
 const MUS={
-  cumbia:CUMBIA,kpop:KPOP,evil:EVIL,
+  cumbia:CUMBIA,kpop:KPOP,evil:EVIL,hinchada:HINCHADA,ninja:NINJA,
   cumbiaF:Object.assign({},CUMBIA,{spd:.118,dr:Object.assign({},CUMBIA.dr,{k:'X...x...X...x...',t:'.'.repeat(26)+'x.xxX.'+'.'.repeat(26)+'x.xxX.'})}),
   evilF:Object.assign({},EVIL,{spd:.112,dr:{k:'X.....x.....',s:'......X.....',h:'x.x.x.x.x.x.'}}),
   boss:{spd:60/176/2,n:32,layers:[
@@ -232,7 +251,7 @@ const MUS={
 };
 function curTrack(){
   if(musicMode==='level'){const z=zoneOf(Math.floor((P.x+5)/TS));return z<=1?'cumbia':z<=3?'kpop':'evil';}
-  if(musicMode==='boss'){if(M.active&&!M.dead)return 'cumbiaF';return B.leoMode?'boss':'evilF';}
+  if(musicMode==='boss'){if(M.active&&!M.dead)return 'hinchada';return B.leoMode?'ninja':'evilF';}
   return musicMode;
 }
 let curT=null;
