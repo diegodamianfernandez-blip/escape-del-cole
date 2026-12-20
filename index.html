@@ -4,11 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0d0d1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Escape del Cole">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
 <title>Escape del Cole</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#0d0d1a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#fsTip{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(5,6,18,.82);padding:20px}#fsTip.show{display:flex}
+#fsTip div{max-width:340px;background:#16234a;border:3px solid #f6d36b;border-radius:14px;padding:18px 18px 14px;font:600 15px/1.45 -apple-system,system-ui,sans-serif;color:#fff;text-align:left}
+#fsTip b{color:#f6d36b}#fsTip button{margin-top:14px;width:100%;height:42px;border:0;border-radius:10px;background:#f6d36b;color:#16234a;font-weight:800;font-size:15px}
 #stage{position:relative;width:min(100vw,calc((100vh - 190px)*1.75));width:min(100vw,calc((100dvh - 190px)*1.75))}
 #game{display:block;width:100%;aspect-ratio:224/128;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none;background:#000}
 #top{position:absolute;right:4px;top:3px;display:flex;gap:4px}
@@ -38,8 +47,9 @@ html,body{margin:0;height:100%;background:#0d0d1a;color:#fff;font-family:system-
 <div id="app">
   <div id="stage">
     <canvas id="game"></canvas>
-    <div id="top"><button id="bPause" class="mini" aria-label="Pausa">II</button><button id="bMute" class="mini" aria-label="Sonido">♪</button></div>
+    <div id="top"><button id="bPause" class="mini" aria-label="Pausa">II</button><button id="bMute" class="mini" aria-label="Sonido">♪</button><button id="bFull" class="mini" aria-label="Pantalla completa">⛶</button></div>
   </div>
+  <div id="fsTip"><div><b>Pantalla completa en iPhone</b><br>Safari no deja poner pantalla completa con un botón. Hacelo así una sola vez:<br>1. Tocá <b>Compartir</b> (el cuadrado con la flechita).<br>2. Elegí <b>Agregar a pantalla de inicio</b>.<br>3. Abrí el juego desde ese ícono: se ve sin barras, a pantalla completa.<button id="fsOk">¡ENTENDIDO!</button></div></div>
   <div id="pad">
     <div id="dpad">
       <button class="pb" id="bL" aria-label="Izquierda"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -228,6 +238,22 @@ function toggleMute(){muted=!muted;try{localStorage.setItem('escapeCole.mute',mu
 document.getElementById('bMute').classList.toggle('off',muted);
 document.getElementById('bMute').addEventListener('click',()=>{audioInit();toggleMute();});
 document.getElementById('bPause').addEventListener('click',()=>{audioInit();togglePause();});
+/* ============ PANTALLA COMPLETA ============ */
+// Android y computadoras: API de pantalla completa. iPhone no la tiene: se explica cómo agregarlo a la pantalla de inicio.
+const bFull=document.getElementById('bFull'),fsTip=document.getElementById('fsTip');
+const isApp=(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches))||navigator.standalone===true;
+if(isApp)bFull.style.display='none';
+const fsNow=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function showTip(){if(state==='play')state='pause';fsTip.classList.add('show');}
+document.getElementById('fsOk').addEventListener('click',()=>fsTip.classList.remove('show'));
+bFull.addEventListener('click',()=>{
+  audioInit();
+  if(fsNow()){const ex=document.exitFullscreen||document.webkitExitFullscreen;if(ex)ex.call(document);return;}
+  const el=document.documentElement,req=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(!req){showTip();return;}
+  try{const r=req.call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>showTip());}catch(e){showTip();return;}
+  setTimeout(()=>{if(!fsNow())showTip();},700);
+});
 cv.addEventListener('pointerdown',e=>{audioInit();tapScreen();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')togglePause();});
 window.addEventListener('gesturestart',e=>e.preventDefault());
@@ -1214,7 +1240,7 @@ function drawTitle(){
   // zombies desfilando
   for(let i=0;i<3;i++){const zx=((tick*22+i*90)%300);const z={x:VW-zx+40,y:GR*TS-15,dir:-1,kind:i%2,v:i,dead:0};drawZ(z,tick);}
   dim(.35);
-  img('boyF',12,34,34,70);img('bossF',178,34,34,70,true);
+  img('boyF',8,36,33,68);img('midF',146,38,40,66,true);img('bossF',182,36,33,68,true);
   txt('ESCAPE',VW/2,6,'#ffd23f',3,'c','#7a3b00');
   txt('DEL COLE',VW/2,24,'#fff',3,'c','#2f5da8');
   txt('¡LOS CHICOS SE CONVIRTIERON EN ZOMBIES!',VW/2,46,'#ff9ec4',1,'c','#000');
