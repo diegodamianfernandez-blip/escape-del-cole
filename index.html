@@ -178,24 +178,80 @@ const SFX={
   door:()=>note(70,.3,'sawtooth',.05,0,60)
 };
 function sfx(n){if(!AC||muted)return;try{SFX[n]();}catch(e){}}
+/* ============ MÚSICA (todo sintetizado, composiciones originales) ============
+   Calle y patio: cumbia villera · Galería y aulas: k-pop · Pasillo: telenovela "versión evil"
+   Milena: cumbia a fondo · Nina: telenovela evil acelerada · Leonardo: tema de jefe */
+let NB=null;
+function noiseBuf(){if(!NB){const n=(AC.sampleRate*.4)|0;NB=AC.createBuffer(1,n,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;}return NB;}
+function noise(t,d,v,ft,fq){
+  if(!AC||muted)return;
+  const s=AC.createBufferSource();s.buffer=noiseBuf();const f=AC.createBiquadFilter();f.type=ft;f.frequency.value=fq;
+  const g=AC.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t);s.stop(t+d+.02);
+}
+function drum(k,t,acc){
+  const a=acc?1.45:1;
+  if(k==='k')note(140,.16,'sine',.2*a,t,-95);                                   // bombo
+  else if(k==='s'){noise(t,.14,.1*a,'bandpass',1800);note(210,.07,'triangle',.05,t,-80);}  // redoblante
+  else if(k==='c'){noise(t,.09,.1*a,'bandpass',1200);noise(t+.014,.08,.07*a,'bandpass',1500);} // aplauso
+  else if(k==='h')noise(t,.03,.03*a,'highpass',7500);                          // hi-hat
+  else if(k==='g')noise(t,.05,.04*a,'highpass',4800);                          // güira
+  else if(k==='t'){note(340,.12,'triangle',.08*a,t,-130);noise(t,.04,.04,'highpass',3000);} // timbal
+}
+const B4=(a,b,c,d)=>[].concat(a,b,c,d);
+const CUMBIA={spd:60/96/4,n:64,
+  layers:[
+    {type:'square',v:.026,d:1.7,glide:1,notes:B4([76,0,74,0,72,0,74,0,76,0,0,72,69,0,0,0],[77,0,76,0,74,0,72,0,74,0,0,69,65,0,0,0],[71,0,72,0,74,0,76,0,74,0,72,0,71,0,68,0],[69,0,72,0,71,0,69,0,68,0,69,0,0,0,0,0])},
+    {type:'sawtooth',v:.009,d:1.6,tr:-12,notes:B4([76,0,74,0,72,0,74,0,76,0,0,72,69,0,0,0],[77,0,76,0,74,0,72,0,74,0,0,69,65,0,0,0],[71,0,72,0,74,0,76,0,74,0,72,0,71,0,68,0],[69,0,72,0,71,0,69,0,68,0,69,0,0,0,0,0])},
+    {type:'triangle',v:.09,d:1.6,notes:B4([45,0,0,0,0,0,45,0,40,0,0,0,40,0,48,0],[38,0,0,0,0,0,38,0,45,0,0,0,45,0,41,0],[40,0,0,0,0,0,40,0,47,0,0,0,47,0,44,0],[45,0,0,0,0,0,45,0,40,0,0,0,40,0,48,0])},
+    {type:'square',v:.008,d:.5,notes:(()=>{const C=[[57,60,64],[57,62,65],[56,59,64],[57,60,64]],o=[];for(let b=0;b<4;b++)for(let i=0;i<16;i++)o.push(i%4===2?C[b]:0);return o;})()}
+  ],
+  dr:{k:'X.......x.......',g:'X.xx',c:'....x.......x...',t:'.'.repeat(58)+'x.xxX.'}};
+const KPOP={spd:60/124/4,n:64,
+  layers:[
+    {type:'square',v:.028,d:1.4,notes:B4([78,0,0,76,0,0,73,0,76,0,78,0,0,0,0,0],[74,0,0,73,0,0,71,0,73,0,74,0,0,0,0,0],[76,0,0,73,0,0,69,0,73,0,76,0,81,0,0,0],[80,0,78,0,76,0,0,0,76,0,78,0,80,0,0,0])},
+    {type:'sawtooth',v:.012,d:.6,notes:(()=>{const C=[[66,69,73,69],[62,66,69,66],[64,69,73,69],[64,68,71,68]],o=[];for(let b=0;b<4;b++)for(let i=0;i<16;i++)o.push(C[b][i%4]+(i>=8?12:0));return o;})()},
+    {type:'triangle',v:.09,d:.9,notes:(()=>{const R=[42,38,45,40],P=[1,0,0,1,0,0,1,0,1,0,0,1,0,0,2,0],o=[];for(let b=0;b<4;b++)for(let i=0;i<16;i++)o.push(P[i]?R[b]+(P[i]===2?12:0):0);return o;})()}
+  ],
+  dr:{k:'x...x...x...x...',c:'....X.......X...',h:'..x...x...x...x.'}};
+const EVIL={spd:60/88/4,n:48,
+  layers:[
+    {type:'triangle',v:.05,d:2.6,notes:[].concat([74,0,0,0,77,0,76,0,74,0,73,0],[70,0,0,0,74,0,72,0,70,0,69,0],[73,0,0,0,76,0,79,0,77,0,76,0],[74,0,0,0,69,0,0,0,62,0,0,0])},
+    {type:'sawtooth',v:.011,d:2.2,tr:-11.9,notes:[].concat([74,0,0,0,77,0,76,0,74,0,73,0],[70,0,0,0,74,0,72,0,70,0,69,0],[73,0,0,0,76,0,79,0,77,0,76,0],[74,0,0,0,69,0,0,0,62,0,0,0])},
+    {type:'square',v:.026,d:3,notes:[].concat([38,0,0,0,45,0,0,0,45,0,0,0],[43,0,0,0,50,0,0,0,50,0,0,0],[45,0,0,0,52,0,0,0,49,0,0,0],[38,0,0,0,45,0,0,0,44,0,0,0])}
+  ],
+  dr:{k:'x...........',h:'....x...x...'}};
 const MUS={
-  level:{spd:60/150/2,
-    lead:[69,0,72,0,76,0,72,0, 74,0,77,0,81,0,77,0, 72,0,76,0,79,0,76,0, 71,0,74,0,76,74,72,0],
-    bass:[45,0,45,0,52,0,45,0, 38,0,38,0,45,0,38,0, 43,0,43,0,50,0,43,0, 40,0,40,0,47,0,40,0]},
-  boss:{spd:60/176/2,
-    lead:[81,0,0,80,81,0,76,0, 77,0,0,76,77,0,72,0, 79,0,0,78,79,0,74,0, 76,75,76,0,71,0,0,0],
-    bass:[45,45,57,45,45,45,57,45, 41,41,53,41,41,41,53,41, 43,43,55,43,43,43,55,43, 40,40,52,40,40,40,52,40]}
+  cumbia:CUMBIA,kpop:KPOP,evil:EVIL,
+  cumbiaF:Object.assign({},CUMBIA,{spd:.118,dr:Object.assign({},CUMBIA.dr,{k:'X...x...X...x...',t:'.'.repeat(26)+'x.xxX.'+'.'.repeat(26)+'x.xxX.'})}),
+  evilF:Object.assign({},EVIL,{spd:.112,dr:{k:'X.....x.....',s:'......X.....',h:'x.x.x.x.x.x.'}}),
+  boss:{spd:60/176/2,n:32,layers:[
+    {type:'square',v:.026,d:.9,notes:[81,0,0,80,81,0,76,0, 77,0,0,76,77,0,72,0, 79,0,0,78,79,0,74,0, 76,75,76,0,71,0,0,0]},
+    {type:'triangle',v:.07,d:.95,notes:[45,45,57,45,45,45,57,45, 41,41,53,41,41,41,53,41, 43,43,55,43,43,43,55,43, 40,40,52,40,40,40,52,40]}],
+    dr:{k:'x...x...x...x...',s:'....x.......x...'}}
 };
+function curTrack(){
+  if(musicMode==='level'){const z=zoneOf(Math.floor((P.x+5)/TS));return z<=1?'cumbia':z<=3?'kpop':'evil';}
+  if(musicMode==='boss'){if(M.active&&!M.dead)return 'cumbiaF';return B.leoMode?'boss':'evilF';}
+  return musicMode;
+}
+let curT=null;
+function playStep(m,i,t){
+  for(const L of m.layers){
+    const nn=L.notes[i%L.notes.length];if(!nn)continue;
+    for(const n of (Array.isArray(nn)?nn:[nn])){
+      const f=mtof(n+(L.tr||0)),d=m.spd*L.d;
+      if(L.glide)note(f*.965,d,L.type,L.v,t,f*.035);else note(f,d,L.type,L.v,t);
+    }
+  }
+  for(const k in m.dr){const p=m.dr[k],c=p[i%p.length];if(c!=='.')drum(k,t,c==='X');}
+}
 function musTick(){
   if(!AC||!musicMode||muted||state==='pause'){mNext=0;return;}
-  const m=MUS[musicMode];
+  const key=curTrack();if(key!==curT){curT=key;mStep=0;}
+  const m=MUS[key];
   if(!mNext||mNext<AC.currentTime-.4)mNext=AC.currentTime+.05;
-  while(mNext<AC.currentTime+.25){
-    const i=mStep%32,l=m.lead[i],b=m.bass[i];
-    if(l)note(mtof(l),m.spd*.9,'square',.026,mNext);
-    if(b)note(mtof(b),m.spd*.95,'triangle',.07,mNext);
-    mNext+=m.spd;mStep++;
-  }
+  while(mNext<AC.currentTime+.25){playStep(m,mStep%m.n,mNext);mNext+=m.spd;mStep++;}
 }
 setInterval(musTick,60);
 
