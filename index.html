@@ -317,7 +317,7 @@ document.getElementById('bPause').addEventListener('click',()=>{audioInit();togg
 /* ============ PANTALLA COMPLETA ============ */
 // Android y computadoras: API de pantalla completa. iPhone no la tiene: se explica cómo agregarlo a la pantalla de inicio.
 const bFull=document.getElementById('bFull'),fsTip=document.getElementById('fsTip');
-const isApp=(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches))||navigator.standalone===true;
+const isApp=(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches))||navigator.standalone===true||/EscapeColeApp/.test(navigator.userAgent);
 if(isApp)bFull.style.display='none';
 const fsNow=()=>document.fullscreenElement||document.webkitFullscreenElement;
 function showTip(){if(state==='play')state='pause';fsTip.classList.add('show');}
