@@ -23,6 +23,7 @@ html,body{margin:0;height:100%;background:#0d0d1a;color:#fff;font-family:system-
 #top{position:absolute;right:4px;top:3px;display:flex;gap:4px}
 .mini{width:30px;height:26px;border:2px solid rgba(255,255,255,.55);background:rgba(0,0,0,.45);color:#fff;border-radius:6px;font-weight:800;font-size:13px;padding:0;cursor:pointer}
 .mini.off{opacity:.4}
+body.cut #pad{opacity:.18}
 #pad{flex:1;min-height:0;width:100%;max-width:600px;display:flex;justify-content:space-between;align-items:center;padding:6px 14px calc(env(safe-area-inset-bottom) + 14px);touch-action:none}
 .grp{display:flex;gap:12px;touch-action:none}
 #dpad{display:flex;gap:10px;touch-action:none;padding:4px}
@@ -449,7 +450,7 @@ const talking=who=>TALK[who]&&TALK[who].t>0;
 function wrapT(s,max){const w=s.split(' '),L=[];let c='';for(const x of w){if(c&&(c+' '+x).length>max){L.push(c);c=x;}else c=c?c+' '+x:x;}if(c)L.push(c);return L;}
 
 function newGame(){
-  for(const k in SEEN)delete SEEN[k];CUT=null;
+  for(const k in SEEN)delete SEEN[k];CUT=null;document.body.classList.remove('cut');
   stats={figs:0,kills:0,deaths:0,total:0};
   build();
   Object.assign(P,{x:CPX[0],y:GR*TS-P.h-1,vx:0,vy:0,dir:1,hp:P.maxhp,inv:0,dead:false,coy:0,jb:0,cd:0,an:0});
@@ -853,6 +854,48 @@ function split(L,Rr,t,col){
   g.save();g.beginPath();g.moveTo(130,0);g.lineTo(VW,0);g.lineTo(VW,VH);g.lineTo(94,VH);g.closePath();g.clip();Rr();g.restore();
   bolt(130,t,col||'#ffd23f');
 }
+
+// Primer plano de ojos estilo anime, dibujado a mano a la resolución del juego (no es una foto agrandada).
+function animeEyes(o,t){
+  R('#05060c',0,0,VW,VH);
+  const top=22,bot=86;
+  R(o.skin,0,top,VW,bot-top);R(o.shade,0,top,VW,6);R(o.shade,0,bot-8,VW,8);
+  // flequillo
+  g.fillStyle=o.hair;g.beginPath();g.moveTo(0,top);
+  for(let x=0;x<=VW;x+=16){g.lineTo(x+8,top+10+((x/16)%3)*4);g.lineTo(x+16,top);}
+  g.closePath();g.fill();
+  if(o.extra)o.extra(t);
+  const shake=o.shock?Math.round(Math.sin(t*40)):0;
+  for(const side of [-1,1]){
+    const cx=112+side*46,cy=58;
+    g.save();g.translate(cx,cy);g.scale(side,1);
+    // ceja preocupada
+    g.fillStyle=o.hair;g.beginPath();g.moveTo(-22,-22);g.quadraticCurveTo(0,-27,20,-19);g.lineTo(20,-16);g.quadraticCurveTo(0,-23,-22,-19);g.fill();
+    // blanco del ojo
+    g.beginPath();g.moveTo(-26,1);g.quadraticCurveTo(-6,-17,24,-8);g.quadraticCurveTo(22,9,0,11);g.quadraticCurveTo(-16,11,-26,1);g.closePath();
+    g.fillStyle='#fbf7f2';g.fill();
+    g.save();g.clip();
+    // iris
+    const ix=-1+shake,iy=-1;
+    g.fillStyle=o.irisD;g.beginPath();g.ellipse(ix,iy,10,13,0,0,7);g.fill();
+    g.fillStyle=o.iris;g.beginPath();g.ellipse(ix,iy+3,8,9,0,0,7);g.fill();
+    if(o.glow){g.fillStyle=o.glow;g.beginPath();g.ellipse(ix,iy+3,9,10,0,0,7);g.fill();}
+    const pr=o.shock?2.2:3.6;
+    g.fillStyle='#120a08';g.beginPath();g.ellipse(ix,iy,pr,pr*1.6,0,0,7);g.fill();
+    g.fillStyle='rgba(0,0,0,.22)';g.fillRect(-26,-14,52,6);
+    g.fillStyle='#fff';g.beginPath();g.ellipse(ix-4,iy-6,3.2,2.6,0,0,7);g.fill();
+    g.beginPath();g.ellipse(ix+4,iy+5,1.4,1.4,0,0,7);g.fill();
+    g.restore();
+    // pestañas
+    g.strokeStyle='#1a1010';g.lineCap='round';g.lineWidth=3;
+    g.beginPath();g.moveTo(-26,1);g.quadraticCurveTo(-6,-17,24,-8);g.stroke();
+    g.lineWidth=2;g.beginPath();g.moveTo(22,-8);g.lineTo(29,-12);g.stroke();
+    g.lineWidth=1;g.beginPath();g.moveTo(-18,8);g.quadraticCurveTo(0,13,18,6);g.stroke();
+    g.restore();
+  }
+  if(o.drop){const dy=Math.min(14,t*8);g.fillStyle='#8fd3ff';g.beginPath();g.moveTo(198,34+dy);g.quadraticCurveTo(204,46+dy,198,48+dy);g.quadraticCurveTo(192,46+dy,198,34+dy);g.fill();R('#fff',196,42+dy,1,3);}
+  R('#000',0,top-2,VW,2);R('#000',0,bot,VW,2);
+}
 function closeUp(k,w,bg,lines,tint,t){
   // retrato a su tamaño real (sin agrandar) con fondo de líneas de velocidad
   R(bg,0,0,VW,VH);speedLines(VW/2,46,lines,t);
@@ -917,7 +960,7 @@ const CUTS={
       R(WALL,0,0,VW,VH);R(BLUE,0,66,VW,62);R(BLUE_D,0,66,VW,2);chalkboard(10,0);classWindow(120,false);
       const z={x:0,y:0,dir:-1,kind:0,v:1,dead:0};g.save();g.beginPath();g.rect(122,27,30,30);g.clip();scaled(()=>drawZ2(z,t),126,30,2);g.restore();
       R('#6b4423',20,74,60,6);R('#6b4423',140,74,60,6);}},
-    {d:1.2,who:'YO',txt:'...¿QUÉ LE PASA A TODOS?',draw:t=>closeUp('boyF',46,'#141a30','#3a4a80',null,t)},
+    {d:1.2,who:'YO',txt:'...¿QUÉ LE PASA A TODOS?',draw:t=>animeEyes({skin:'#e6b493',shade:'#d39c7c',hair:'#4a2f22',iris:'#8a5a34',irisD:'#3e2414',shock:t>.6,drop:1},t)},
     {d:1.4,who:'YO',txt:'¡SE CONVIRTIERON EN ZOMBIES! TENGO QUE ESCAPAR DEL COLE.',draw:t=>{
       R('#1b2850',0,0,VW,VH);speedLines(112,50,'#5a78c8',t);
       for(let i=0;i<5;i++){const z={x:0,y:0,dir:1,kind:i%3,v:i%3,dead:0};scaled(()=>drawZ2(z,t+i),130+i*18,58+(i%2)*6,2);}
@@ -941,7 +984,7 @@ const CUTS={
       speedLines(112,50,'#c43b3b',t);img('midF',78,6,58,96);txt('¡JEFA INTERMEDIA!',VW/2,9,'#fff',1,'c','#000');}}
   ],
   midlose:()=>[
-    {d:1.4,who:'MILENA',txt:'ALGO... ME ESTÁ CONTROLANDO...',draw:t=>closeUp('midF',58,'#0f2416','#2e6b3a',Math.floor(t*5)%2?'#6bff8a':null,t)},
+    {d:1.4,who:'MILENA',txt:'ALGO... ME ESTÁ CONTROLANDO...',draw:t=>animeEyes({skin:'#e9b796',shade:'#d6a07e',hair:'#3a2418',iris:'#5a3a24',irisD:'#2a1a10',glow:Math.floor(t*5)%2?'rgba(70,255,120,.85)':null},t)},
     {d:1.6,who:'MILENA',txt:'¿QUÉ PASÓ? ...ANDÁ. SALVÁ A NINA, ESTÁ EN EL ACTO.',draw:t=>{
       R('#2a4a7a',0,0,VW,VH);for(let i=0;i<10;i++)R('#33578c',i*24,0,12,VH);img('midF',80,14,58,96);R('rgba(42,74,122,.25)',0,0,VW,VH);}}
   ],
@@ -951,7 +994,7 @@ const CUTS={
       for(let r=0;r<4;r++){const rr=(t*40+r*22)%90;g.strokeStyle='rgba(255,110,190,'+(1-rr/90).toFixed(2)+')';g.beginPath();g.ellipse(112,26,rr,rr*.6,0,0,7);g.stroke();}
       g.fillStyle='rgba(255,120,200,'+(.35+.25*Math.sin(t*10)).toFixed(2)+')';g.beginPath();g.ellipse(112,22,30,16,0,0,7);g.fill();
       img('bossF',88,6,48,96);}},
-    {d:1.4,who:'NINA',txt:'...NO PUEDO DEJAR DE ESCUCHARLA. ¡NO PASÁS!',draw:t=>closeUp('bossF',48,'#1c0b24','#7a2a6a',Math.sin(t*10)>.3?'#ff6ec4':null,t)}
+    {d:1.4,who:'NINA',txt:'...NO PUEDO DEJAR DE ESCUCHARLA. ¡NO PASÁS!',draw:t=>animeEyes({skin:'#f2c6a4',shade:'#e0ac8a',hair:'#6a4030',iris:'#6a3a2a',irisD:'#2e1a14',glow:'rgba(255,90,190,'+(.4+.35*Math.sin(t*9)).toFixed(2)+')',extra:()=>{R('#8fc4f0',0,22,14,64);R('#5f9bd0',0,22,4,64);R('#8fc4f0',VW-14,22,14,64);R('#5f9bd0',VW-4,22,4,64);}},t)}
   ],
   leo:()=>[
     {d:1.8,who:'LEONARDO',txt:'NINA, DESCANSÁ. ESTA PELEA ES MÍA. ¡TORTUGAS AL ATAQUE!',draw:t=>{
@@ -995,7 +1038,7 @@ function startShot(){
 }
 function nextShot(){
   CUT.i++;
-  if(CUT.i>=CUT.shots.length){const c=CUT;CUT=null;musicMode=c.prev;c.onEnd();return;}
+  if(CUT.i>=CUT.shots.length){document.body.classList.remove('cut');const c=CUT;CUT=null;musicMode=c.prev;c.onEnd();return;}
   startShot();
 }
 function updCut(dt){
@@ -1008,6 +1051,7 @@ function updCut(dt){
 }
 function drawCut(){
   if(!CUT)return;
+  document.body.classList.add('cut');
   const sh=CUT.shots[CUT.i];
   sh.draw(CUT.t);
   R('#000',0,0,VW,5);
